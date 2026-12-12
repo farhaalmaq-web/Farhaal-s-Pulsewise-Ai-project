@@ -1,0 +1,47 @@
+{% extends "predictor/base.html" %}
+
+{% block title %}History · PulseWise{% endblock %}
+
+{% block header %}
+<div class="page-title">
+  <h1>Your history</h1>
+  <p>All risk checks you have done on this browser</p>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  {% if checks %}
+    <div class="card">
+      <h2>{{ checks|length }} risk check{{ checks|length|pluralize }}</h2>
+      <p class="sub">Newest first. Click a check to see its full result and chat.</p>
+
+      <ul class="history-list">
+        {% for c in checks %}
+        <li>
+          <a href="{% url 'history_detail' c.id %}">
+            <span class="risk-pill {% if c.high_risk %}high{% else %}low{% endif %}">{{ c.risk_percent }}%</span>
+            <span class="history-info">
+              <strong>{% if c.high_risk %}Higher risk{% else %}Lower risk{% endif %}</strong>
+              <span>Age {{ c.age }} · {% if c.male %}Male{% else %}Female{% endif %} · {{ c.weight_kg|floatformat:0 }} kg · BMI {{ c.bmi }}</span>
+            </span>
+            <span class="history-date">{{ c.created_at|date:"d M Y, H:i" }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% else %}
+    <div class="card empty">
+      <h2>No risk checks yet</h2>
+      <p class="sub">Fill the form once and your result will be saved here.</p>
+      <a class="btn" href="{% url 'check' %}">Fill form</a>
+    </div>
+  {% endif %}
+
+  <div class="notice">
+    <strong>Private to this browser.</strong>
+    We don't ask for your name or email. Your history is linked to this browser only.
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "predictor/base.html" %}
+{% load static %}
+
+{% block title %}Risk Check · PulseWise{% endblock %}
+
+
+{% block header %}
+<div class="page-title">
+  <h1>Risk Check</h1>
+  <p>Answer 7 quick questions to see your risk of high blood pressure</p>
+</div>
+{% endblock %}
+
+{% block content %}
+  <div class="wrap">
+    <div class="notice">
+      <strong>Screening tool, not a diagnosis.</strong>
+      PulseWise estimates your risk from a few lifestyle answers using a machine learning model.
+      Only a blood pressure reading by a doctor can tell if you have high blood pressure.
+    </div>
+
+    {% if result %}
+    <div class="card">
+      <h2>Your result</h2>
+      <p class="sub">Your estimated risk of having high blood pressure</p>
+      <p class="big {% if result.high_risk %}red-text{% else %}green-text{% endif %}">{{ result.risk_percent }}%</p>
+      <div class="bar">
+        <div class="{% if result.high_risk %}red{% else %}green{% endif %}" data-width="{{ result.risk_percent }}"></div>
+      </div>
+      <p>
+        {% if result.high_risk %}<strong>Higher risk.</strong> Please get your blood pressure checked.
+        {% else %}<strong>Lower risk.</strong> Keep up your healthy habits.{% endif %}
+      </p>
+      <div class="stats">
+        <div class="stat"><span>Your BMI</span><strong>{{ result.bmi }}</strong></div>
+        <div class="stat"><span>Your real age</span><strong>{{ inputs.age }}</strong></div>
+        <div class="stat"><span>Your body risk age</span><strong>{% if result.body_age %}{{ result.body_age }}{% else %}65+{% endif %}</strong></div>
+      </div>
+      <h3>Top 3 reasons</h3>
+      <ul class="reasons">
+        {% for r in result.reasons %}
+        <li class="{% if r.increases %}up{% else %}down{% endif %}">{{ r.name }} {% if r.increases %}increases{% else %}lowers{% endif %} your risk</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Future You</h2>
+      <p class="sub">Change your habits below and see how your risk changes.</p>
+
+      <label for="weight"><strong>Weight: <span id="weight-val">{{ inputs.weight_kg|floatformat:0 }}</span> kg (BMI <span id="bmi-val">{{ result.bmi }}</span>)</strong></label>
+      <input type="range" id="weight" min="30" max="200" step="1" value="{{ inputs.weight_kg|floatformat:0 }}">
+
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="active" {% if inputs.active %}checked{% endif %}> I exercise regularly</label>
+        <label class="toggle"><input type="checkbox" id="smoke" {% if inputs.smoke %}checked{% endif %}> I smoke</label>
+        <label class="toggle"><input type="checkbox" id="alco" {% if inputs.alco %}checked{% endif %}> I drink alcohol</label>
+      </div>
+
+      <div class="compare">
+        <div>
+          <div class="label">Today you</div>
+          <div class="num">{{ result.risk_percent }}%</div>
+          <div>Body age: {% if result.body_age %}{{ result.body_age }}{% else %}65+{% endif %}</div>
+        </div>
+        <div class="future">
+          <div class="label">Future you</div>
+          <div class="num" id="future-risk">{{ result.risk_percent }}%</div>
+          <div>Body age: <span id="future-age">{% if result.body_age %}{{ result.body_age }}{% else %}65+{% endif %}</span></div>
+        </div>
+      </div>
+
+      <div class="bar"><div id="future-bar" class="{% if result.high_risk %}red{% else %}green{% endif %}" data-width="{{ result.risk_percent }}"></div></div>
+      <p class="msg" id="future-msg">Move the slider or tick a box to see your future risk.</p>
+      <ul class="reasons" id="future-reasons"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Health Buddy</h2>
+      <p class="sub">Ask anything about your result, in English or Urdu.</p>
+      <div class="chat-box" id="chat-box">
+        <div class="bubble bot">Hi! I'm Health Buddy. Ask me about your result, for example "Why is my risk high?"</div>
+      </div>
+      <form class="chat-row" id="chat-form">
+        <input type="text" id="chat-input" placeholder="Type your question..." maxlength="1000" autocomplete="off">
+        <button type="submit" id="chat-send">Send</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      {% if result %}<details>
+        <summary>Change your answers</summary>
+      {% else %}
+        <h2>Your answers</h2>
+        <p class="sub">All 7 questions are needed. Height and weight are used to calculate your BMI.</p>
+      {% endif %}
+        <form method="post">
+          {% csrf_token %}
+          <div class="fields">
+            {% for field in form %}
+            <div class="field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {{ field.errors }}
+            </div>
+            {% endfor %}
+          </div>
+          <button type="submit">Check my risk</button>
+        </form>
+      {% if result %}</details>{% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+{% if result %}
+{{ page_data|json_script:"page-data" }}
+<script src="{% static 'predictor/js/check.js' %}"></script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+# Render "Blueprint": tells Render what to create for PulseWise.
+databases:
+  - name: pulsewise-db
+    plan: free
+    databaseName: pulsewise
+    user: pulsewise
+
+services:
+  - type: web
+    plan: free
+    name: pulsewise
+    runtime: python
+    buildCommand: "bash build.sh"
+    # 1 worker because the free plan has only 512 MB RAM; 120 s so slow first loads don't time out.
+    startCommand: "gunicorn pulsewise.wsgi:application --workers 1 --timeout 120"
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: pulsewise-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false  # Render will ask you to paste it; it is never stored in GitHub

@@ -1,0 +1,62 @@
+{% extends "predictor/base.html" %}
+
+{% block title %}Welcome to PulseWise{% endblock %}
+
+{% block header %}
+<div class="hero">
+  <div class="pulse-icon" aria-hidden="true">❤</div>
+  <h1>Welcome to <span>PulseWise</span></h1>
+  <p>Your AI-powered companion for smarter blood pressure monitoring and hypertension risk awareness.</p>
+  <a class="btn" href="{% url 'check' %}">Fill form</a>
+  <small>Takes 1 minute · Free · No sign up</small>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="wrap wide">
+  <div class="features">
+    <div class="card">
+      <div class="icon a">❤️</div>
+      <h3>Risk Check</h3>
+      <p>Get your risk %, your body risk age and the top 3 reasons behind it.</p>
+    </div>
+    <div class="card">
+      <div class="icon b">🔮</div>
+      <h3>Future You</h3>
+      <p>Move a slider for weight or change your habits and watch your risk change live.</p>
+    </div>
+    <div class="card">
+      <div class="icon c">💬</div>
+      <h3>Health Buddy</h3>
+      <p>Ask an AI assistant about your own result, in English or Urdu.</p>
+    </div>
+  </div>
+
+  <div class="card section-gap">
+    <h2>How it works</h2>
+    <p class="sub">From your answers to an explained result</p>
+    <ol class="steps">
+      <li><div><strong>You answer 7 questions:</strong> age, gender, height, weight, smoking, alcohol and exercise.</div></li>
+      <li><div><strong>The model predicts your risk:</strong> an XGBoost model trained on 68,608 people gives a probability of high blood pressure.</div></li>
+      <li><div><strong>SHAP explains it:</strong> we show which of your answers pushed your risk up or down.</div></li>
+      <li><div><strong>You explore and ask:</strong> try changes in Future You, then ask Health Buddy what they mean.</div></li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>The model in numbers</h2>
+    <p class="sub">Trained and tested on the Kaggle Cardiovascular Disease dataset</p>
+    <div class="facts">
+      <div><strong>68,608</strong><span>people in training data</span></div>
+      <div><strong>6</strong><span>simple inputs, no lab tests</span></div>
+      <div><strong>80%</strong><span>of high BP cases caught (recall)</span></div>
+      <div><strong>0.676</strong><span>ROC AUC on test data</span></div>
+    </div>
+  </div>
+
+  <div class="notice">
+    <strong>Screening tool, not a diagnosis.</strong>
+    Only a blood pressure reading by a doctor can tell if you have high blood pressure.
+  </div>
+</div>
+{% endblock %}

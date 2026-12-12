@@ -1,0 +1,58 @@
+{% extends "predictor/base.html" %}
+
+{% block title %}Check #{{ check.id }} · PulseWise{% endblock %}
+
+{% block header %}
+<div class="page-title">
+  <h1>Risk check #{{ check.id }}</h1>
+  <p>{{ check.created_at|date:"d M Y, H:i" }}</p>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="card">
+    <h2>Result</h2>
+    <p class="sub">Estimated risk of having high blood pressure</p>
+    <p class="big {% if result.high_risk %}red-text{% else %}green-text{% endif %}">{{ result.risk_percent }}%</p>
+    <div class="stats">
+      <div class="stat"><span>BMI</span><strong>{{ result.bmi }}</strong></div>
+      <div class="stat"><span>Real age</span><strong>{{ check.age }}</strong></div>
+      <div class="stat"><span>Body risk age</span><strong>{% if result.body_age %}{{ result.body_age }}{% else %}65+{% endif %}</strong></div>
+    </div>
+    <h3>Top 3 reasons</h3>
+    <ul class="reasons">
+      {% for r in result.reasons %}
+      <li class="{% if r.increases %}up{% else %}down{% endif %}">{{ r.name }} {% if r.increases %}increases{% else %}lowers{% endif %} your risk</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Your answers</h2>
+    <div class="answers">
+      <div><span>Gender</span><strong>{% if check.male %}Male{% else %}Female{% endif %}</strong></div>
+      <div><span>Height</span><strong>{{ check.height_cm|floatformat:0 }} cm</strong></div>
+      <div><span>Weight</span><strong>{{ check.weight_kg|floatformat:0 }} kg</strong></div>
+      <div><span>Smoke</span><strong>{{ check.smoke|yesno:"Yes,No" }}</strong></div>
+      <div><span>Alcohol</span><strong>{{ check.alco|yesno:"Yes,No" }}</strong></div>
+      <div><span>Exercise</span><strong>{{ check.active|yesno:"Yes,No" }}</strong></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Health Buddy chat</h2>
+    {% if chat_messages %}
+      <div class="chat-box auto">
+        {% for m in chat_messages %}
+        <div class="bubble {{ m.role }}">{{ m.text }}</div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="sub">You didn't chat with Health Buddy for this check.</p>
+    {% endif %}
+  </div>
+
+  <a class="btn" href="{% url 'history' %}">← Back to history</a>
+</div>
+{% endblock %}

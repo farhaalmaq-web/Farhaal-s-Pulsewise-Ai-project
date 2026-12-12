@@ -1,0 +1,33 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}PulseWise{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'predictor/css/style.css' %}">
+</head>
+<body>
+  {% with page=request.resolver_match.url_name %}
+  <header>
+    <nav>
+      <a class="logo" href="{% url 'home' %}">Pulse<span>Wise</span></a>
+      <div class="links">
+        <a href="{% url 'home' %}" class="{% if page == 'home' %}active{% endif %}">Home</a>
+        <a href="{% url 'check' %}" class="{% if page == 'check' %}active{% endif %}">Risk Check</a>
+        <a href="{% url 'history' %}" class="{% if page == 'history' or page == 'history_detail' %}active{% endif %}">History</a>
+      </div>
+    </nav>
+    {% block header %}{% endblock %}
+  </header>
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+
+  <footer>
+    PulseWise is a screening tool, not a diagnosis. · AI course semester project
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
