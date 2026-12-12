@@ -1,0 +1,4 @@
+{
+  "features": ["age_years", "male", "bmi", "smoke", "alco", "active"],
+  "threshold": 0.4
+}

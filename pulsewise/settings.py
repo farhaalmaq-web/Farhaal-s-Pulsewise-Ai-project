@@ -26,24 +26,23 @@ load_dotenv(BASE_DIR / ".env")
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# On Render the real secret key comes from an environment variable.
+# Vercel sets the "VERCEL" variable, so we know when we are live on the internet.
+ON_VERCEL = "VERCEL" in os.environ
+
+# On Vercel the real secret key comes from an environment variable.
 # The insecure one below is only used on your own computer.
 SECRET_KEY = os.environ.get(
     "SECRET_KEY",
     'django-insecure-5=(397e@@&&p8voqu4%^s#dia0vq1xawt*1tp%n%gvfa5&j%_b',
 )
 
-# Render sets the "RENDER" variable. Debug is ON on your computer, OFF on Render.
-DEBUG = "RENDER" not in os.environ
+# Debug is ON on your computer, OFF on Vercel (debug pages would show our code to everyone).
+DEBUG = not ON_VERCEL
 
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
-CSRF_TRUSTED_ORIGINS = []
-
-# Render tells us the website's address, e.g. pulsewise.onrender.com
-RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
-if RENDER_EXTERNAL_HOSTNAME:
-    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
-    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
+# Addresses this website is allowed to be opened from.
+# ".vercel.app" covers every Vercel address, e.g. pulsewise.vercel.app
+ALLOWED_HOSTS = ["127.0.0.1", "localhost", ".vercel.app"]
+CSRF_TRUSTED_ORIGINS = ["https://*.vercel.app"]
 
 
 # Application definition
@@ -59,7 +58,6 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',  # serves CSS/JS on Render
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -91,12 +89,13 @@ WSGI_APPLICATION = 'pulsewise.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-# On Render, DATABASE_URL points to the Postgres database.
-# On your computer there is no DATABASE_URL, so it uses the db.sqlite3 file.
+# On Vercel, DATABASE_URL (or POSTGRES_URL) points to the Neon Postgres database.
+# On your computer there is none, so it uses the db.sqlite3 file.
+DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
 DATABASES = {
-    'default': dj_database_url.config(
-        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
-        conn_max_age=600,
+    'default': dj_database_url.parse(
+        DATABASE_URL or f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=0,  # serverless: don't keep connections open between requests
     )
 }
 
@@ -136,14 +135,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
-# "collectstatic" copies all CSS/JS here, and WhiteNoise serves them from here.
+# Vercel sees STATIC_ROOT, runs "collectstatic" by itself while building,
+# and serves the CSS/JS from its fast CDN.
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-if "RENDER" in os.environ:
-    # Compressed files with version names, so browsers always get the latest CSS/JS.
-    STORAGES = {
-        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
-    }
 
 
 # Email

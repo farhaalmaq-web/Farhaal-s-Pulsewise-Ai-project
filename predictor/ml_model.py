@@ -1,18 +1,18 @@
+import json
 from pathlib import Path
-import joblib
-import pandas as pd
-import shap
-from xgboost import XGBClassifier
+
+import numpy as np
+import xgboost as xgb
 
 ML_DIR = Path(__file__).resolve().parent / "ml"
 
-model = XGBClassifier()
+# Load the trained model and its settings once, when the server starts.
+model = xgb.Booster()
 model.load_model(str(ML_DIR / "bp_model.json"))
-config = joblib.load(ML_DIR / "bp_config.pkl")
-explainer = shap.TreeExplainer(model)
+config = json.loads((ML_DIR / "bp_config.json").read_text())
 
-FEATURES = config["features"]
-THRESHOLD = config["threshold"]
+FEATURES = config["features"]   # ["age_years", "male", "bmi", "smoke", "alco", "active"]
+THRESHOLD = config["threshold"]  # 0.40
 
 NAMES = {
     "age_years": "Your age",
@@ -24,21 +24,22 @@ NAMES = {
 }
 
 
+def to_matrix(rows):
+    # rows: list of lists, each in the FEATURES order. XGBoost wants a DMatrix.
+    return xgb.DMatrix(np.array(rows, dtype=float), feature_names=FEATURES)
+
+
 def predict_risk(data):
     bmi = data["weight_kg"] / (data["height_cm"] / 100) ** 2
 
-    row = pd.DataFrame([{
-        "age_years": data["age"],
-        "male": data["gender"],
-        "bmi": round(bmi, 1),
-        "smoke": data["smoke"],
-        "alco": data["alco"],
-        "active": data["active"],
-    }])[FEATURES]
+    row = [data["age"], data["gender"], round(bmi, 1), data["smoke"], data["alco"], data["active"]]
+    matrix = to_matrix([row])
 
-    risk = float(model.predict_proba(row)[0, 1])
+    risk = float(model.predict(matrix)[0])
 
-    shap_vals = explainer.shap_values(row)[0]
+    # SHAP values straight from XGBoost (same TreeSHAP method the shap library uses).
+    # The last column is the "average person" base value, so we drop it.
+    shap_vals = model.predict(matrix, pred_contribs=True)[0][:-1]
     pairs = sorted(zip(FEATURES, shap_vals), key=lambda x: abs(x[1]), reverse=True)
     reasons = [
         {"name": NAMES[f], "increases": bool(v > 0)}
@@ -58,15 +59,7 @@ def body_risk_age(gender, user_risk):
     # Healthy reference person at every age from 18 to 100:
     # same gender, BMI 22, no smoking, no alcohol, active.
     ages = list(range(18, 101))
-    ref = pd.DataFrame({
-        "age_years": ages,
-        "male": gender,
-        "bmi": 22.0,
-        "smoke": 0,
-        "alco": 0,
-        "active": 1,
-    })[FEATURES]
-    ref_risks = model.predict_proba(ref)[:, 1]
+    ref_risks = model.predict(to_matrix([[age, gender, 22.0, 0, 0, 1] for age in ages]))
 
     # First age where the healthy person is as risky as the user.
     for age, r in zip(ages, ref_risks):
